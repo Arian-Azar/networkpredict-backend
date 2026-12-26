@@ -1,4 +1,3 @@
-"""End-to-end check against a running server and worker. Creates real records."""
 
 import argparse
 import json
