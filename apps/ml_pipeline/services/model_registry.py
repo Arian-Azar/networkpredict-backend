@@ -1,10 +1,3 @@
-"""
-Builders for the three regression algorithms (Section 6 of the Week 2
-brief). Each returns an unfitted scikit-learn estimator (or Pipeline),
-configured from a plain dict of hyperparameters so callers never touch
-scikit-learn constructors directly.
-"""
-
 from __future__ import annotations
 
 from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
@@ -25,11 +18,6 @@ def build_estimator(algorithm: str, hyperparameters: dict | None = None):
     hyperparameters = hyperparameters or {}
 
     if algorithm == "linear_regression":
-        # Linear Regression is scale-sensitive in spirit (not strictly
-        # required for OLS coefficients, but keeps it comparable with the
-        # tree-based models and well-behaved if regularization is added
-        # later); the scaler is fit on training data only by virtue of
-        # being fit inside the pipeline's .fit() call (Section 5).
         return Pipeline([
             ("scaler", StandardScaler()),
             ("model", LinearRegression(**hyperparameters)),
