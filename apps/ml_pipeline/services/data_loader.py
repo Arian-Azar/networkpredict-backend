@@ -1,14 +1,3 @@
-"""
-Loads one (Dataset, Network) pair's TrafficRecord rows into a pandas
-DataFrame and validates basic time-series integrity before anything else
-touches the data.
-
-This is the one place that knows about TrafficRecord/the ORM; everything
-downstream in the ML pipeline works on plain DataFrames, so synthetic and
-CESNET data go through the same interface despite having different
-optional columns available (Section 1 of the Week 2 brief).
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
