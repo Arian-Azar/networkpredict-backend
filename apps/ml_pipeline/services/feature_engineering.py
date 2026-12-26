@@ -1,21 +1,3 @@
-"""
-Builds the feature matrix and target column from a preprocessed, single-
-network DataFrame (Section 3 of the Week 2 brief).
-
-Every feature here uses only information available at or before the
-forecast origin timestamp t: lag features look strictly backward, rolling
-statistics are trailing windows that include t but nothing after it, and
-the target is bytes_total at t + horizon_intervals (i.e., in the future
-relative to t). This is what keeps the pipeline leakage-free; splitting
-(services/splitting.py) then keeps training/validation/test chronological
-on top of that.
-
-This module takes one network's DataFrame at a time, so "calculated
-independently for each network" (Section 3) is satisfied by construction:
-the caller (services/training.py) never concatenates DataFrames from
-different networks before calling this function.
-"""
-
 from __future__ import annotations
 
 import math
@@ -52,10 +34,7 @@ def build_features(
     feature_columns: list[str] = []
     omitted: list[str] = []
 
-    # The current reading is itself a legitimate feature (and doubles as the
-    # Persistence Baseline's prediction - see services/persistence_baseline.py):
-    # it is known at the forecast origin t, even though the target is at
-    # t + horizon.
+
     work["bytes_total_current"] = work["bytes_total"]
     feature_columns.append("bytes_total_current")
 
