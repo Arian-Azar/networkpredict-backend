@@ -1,17 +1,9 @@
-"""
-Chronological 70/15/15 train/validation/test splitting (Section 5 of the
-Week 2 brief). No shuffling: the split points are purely positional on a
-dataframe already ordered by time, so a later split is always strictly
-later in time than every earlier one.
-"""
-
 from __future__ import annotations
 
 import pandas as pd
 
 TRAIN_FRACTION = 0.70
 VALIDATION_FRACTION = 0.15
-# TEST_FRACTION is the remainder (0.15), not restated as a constant.
 
 MIN_ROWS_PER_SPLIT = 10
 
