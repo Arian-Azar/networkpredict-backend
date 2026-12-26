@@ -1,13 +1,3 @@
-"""
-CESNET-TimeSeries24 importer.
-
-Two layouts are accepted. The published per-entity series carry `id_time`,
-`n_bytes` and `dir_ratio_bytes` (1 means all outgoing, 0 all incoming), with
-absolute time in a separate `times_*.csv` table and the entity identified by
-the file name. A combined table described by a configurable ColumnMapping is
-also supported. Verify the layout against the downloaded release before use.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -24,12 +14,6 @@ from ..models import Dataset, TrafficRecord
 
 @dataclass(frozen=True)
 class ColumnMapping:
-    """
-    Maps CESNET CSV column names to internal fields. `timestamp_column`,
-    `entity_column`, and at least one of `bytes_in_column`/`bytes_out_column`
-    are required; `packets_column`/`flows_column` are optional because they
-    are not guaranteed to exist at every aggregation level.
-    """
 
     timestamp_column: str = "time"
     entity_column: str = "id"
@@ -115,12 +99,7 @@ def import_cesnet_csv(
     times_path=None,
     entity: str | None = None,
 ) -> ImportStats:
-    """
-    Import a CESNET-format CSV into TrafficRecord rows for the given
-    Dataset. Creates or reuses one Network per distinct entity value found
-    in the file. Duplicate (dataset, network, timestamp) rows are skipped
-    rather than erroring, so re-running an import is safe.
-    """
+
     dataframe = pd.read_csv(file_path)
     if is_native_layout(dataframe.columns):
         dataframe = normalize_native(dataframe, times_path, entity or Path(file_path).stem)
