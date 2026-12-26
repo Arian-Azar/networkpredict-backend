@@ -5,13 +5,7 @@ from apps.networks.models import Network
 
 
 class Dataset(models.Model):
-    """
-    A registered collection of traffic data. Deliberately carries no direct
-    foreign key to Network: a CESNET import can cover several institutions
-    at once, so the dataset-to-network relationship is many-to-many,
-    expressed through TrafficRecord rather than a single foreign key
-    (Section 8/10 of the proposal).
-    """
+
 
     class SourceType(models.TextChoices):
         SYNTHETIC = "synthetic", "Synthetic"
@@ -56,15 +50,6 @@ class Dataset(models.Model):
 
 
 class TrafficRecord(models.Model):
-    """
-    One aggregation-interval observation of traffic for one network, drawn
-    from one dataset. `bytes_in`/`bytes_out` are bytes transferred during
-    the record's aggregation interval - not a cumulative counter and not
-    already a rate. Converting to Mbps requires the owning dataset's
-    `aggregation_interval_seconds`:
-
-        mbps = (bytes_in + bytes_out) * 8 / aggregation_interval_seconds / 1_000_000
-    """
 
     class SourceLabel(models.TextChoices):
         SYNTHETIC = "synthetic", "Synthetic"
