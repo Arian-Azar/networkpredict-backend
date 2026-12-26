@@ -1,20 +1,12 @@
-"""
-Trains one MLExperiment from TrafficRecord rows. Called only by the worker
-command, never from a request handler.
-"""
-
 from __future__ import annotations
-
 import logging
 import platform
 import time
-
 import numpy as np
 import pandas as pd
 import sklearn
 from django.db import transaction
 from django.utils import timezone
-
 from ..models import MLExperiment, ModelArtifact, ModelEvaluation
 from .data_loader import load_traffic_dataframe
 from .evaluation import compute_metrics
