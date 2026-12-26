@@ -3,14 +3,6 @@ from django.db import models
 
 
 class Network(models.Model):
-    """
-    Any monitored traffic-reporting entity: an administratively defined
-    network link, or, for CESNET imports, a reported institution or
-    interface (Section 8 of the proposal). A Dataset is deliberately not
-    foreign-keyed to a single Network; that relationship is expressed
-    through TrafficRecord instead (Section 10).
-    """
-
     name = models.CharField(max_length=255, unique=True)
     description = models.TextField(blank=True)
     identifier = models.CharField(max_length=100, blank=True)
