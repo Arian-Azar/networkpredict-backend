@@ -1,16 +1,3 @@
-"""
-Django settings for NetworkPredict AI.
-
-Configuration follows the approved project proposal: PostgreSQL is the
-target database, run via Docker Compose for local development, with Django
-connecting over the Compose network by service name rather than localhost.
-
-A SQLite fallback is used only when no DATABASE_HOST is configured. This
-keeps `manage.py test` and quick local runs usable in environments without
-Docker (for example, this sandbox); it is not a substitute for PostgreSQL
-in actual development or any later deployment.
-"""
-
 import sys
 from pathlib import Path
 
@@ -188,9 +175,6 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 50 * 1024 * 1024  # 50 MB, matches the CSV upload 
 
 # --- ML pipeline (Section 9: model serialization) -------------------------------
 
-# Joblib artifacts live only here. services/serialization.py refuses to load
-# any path outside this directory, so a ModelArtifact.file_path is never an
-# arbitrary, user-controlled path (Section 9 of the Week 2 brief).
 ML_ARTIFACTS_ROOT = env("ML_ARTIFACTS_ROOT", default=str(BASE_DIR / "ml_artifacts"))
 
 # --- Ingestion and alerting ------------------------------------------------------
