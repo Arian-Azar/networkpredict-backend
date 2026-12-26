@@ -93,12 +93,6 @@ class GenerateSyntheticSerializer(serializers.Serializer):
 
 
 class GenerateSyntheticDatasetSerializer(serializers.Serializer):
-    """
-    Request body for creating a synthetic dataset on EXISTING networks.
-
-    Networks are never created here: every id in `network_ids` must already
-    exist, be active, and is validated against the database.
-    """
 
     name = serializers.CharField(max_length=255)
     network_ids = serializers.ListField(
