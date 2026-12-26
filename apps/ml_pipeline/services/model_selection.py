@@ -1,10 +1,3 @@
-"""
-Compares the three trained models within one experiment (Section 6/7 of
-the Week 2 brief). No hyperparameter search here - that is an explicit
-limitation of the proposal (Section 16); this only ranks the three fixed-
-configuration models already trained by services/training.py.
-"""
-
 from __future__ import annotations
 
 from ..models import MLExperiment, ModelArtifact
