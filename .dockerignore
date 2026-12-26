@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.git/
+.gitignore
+.env
+venv/
+.venv/
+media/
+staticfiles/
+db.sqlite3
+*.egg-info/
+ml_artifacts/
+cesnet_data/
+__pycache__/

@@ -1,0 +1,2477 @@
+openapi: 3.0.3
+info:
+  title: NetworkPredict AI API
+  version: 1.0.0
+  description: |-
+    Network traffic forecasting API. Authenticate with `Authorization: Token <key>` or a Django session. Timestamps are ISO 8601 in UTC. Traffic volumes are bytes per aggregation interval; rates are Mbps (bytes * 8 / interval_seconds / 1000000).
+
+    Roles: every authenticated role can read. Admin and Analyst can create and update networks, datasets, experiments, forecasts and alert states. Only Admin can delete a network.
+
+    Lists use page-number pagination (`page`, `page_size` up to 200; traffic up to 5000). CSV uploads are limited to 50 MB and imported by the background worker.
+
+    Errors: 400 returns field names mapped to message lists; other errors return `detail`. 409 means the resource state or its history forbids the operation; 429 means rate limited.
+paths:
+  /api/v1/alerts/:
+    get:
+      operationId: alerts_list
+      parameters:
+      - in: query
+        name: network
+        schema:
+          type: integer
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: severity
+        schema:
+          type: string
+          enum:
+          - critical
+          - warning
+      - in: query
+        name: start
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - acknowledged
+          - open
+          - resolved
+      tags:
+      - alerts
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAlertList'
+          description: ''
+  /api/v1/alerts/{id}/:
+    get:
+      operationId: alerts_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this alert.
+        required: true
+      tags:
+      - alerts
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+          description: ''
+  /api/v1/alerts/{id}/acknowledge/:
+    post:
+      operationId: alerts_acknowledge_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this alert.
+        required: true
+      tags:
+      - alerts
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+          description: ''
+  /api/v1/alerts/{id}/resolve/:
+    post:
+      operationId: alerts_resolve_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this alert.
+        required: true
+      tags:
+      - alerts
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+          description: ''
+  /api/v1/auth/login/:
+    post:
+      operationId: auth_login_create
+      description: |-
+        Starts a session for browser clients and returns a token for native
+        clients. CSRF is exempted here only, since the request is necessarily
+        unauthenticated and carries no session to protect yet.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              Credentials:
+                value:
+                  username: analyst
+                  password: secret
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+          description: ''
+  /api/v1/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '204':
+          description: Logged out
+  /api/v1/auth/me/:
+    get:
+      operationId: auth_me_retrieve
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/auth/register/:
+    post:
+      operationId: auth_register_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Register'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Register'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Register'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Register'
+          description: ''
+  /api/v1/dashboard/forecast/:
+    get:
+      operationId: dashboard_forecast_retrieve
+      parameters:
+      - in: query
+        name: network
+        schema:
+          type: integer
+      - in: query
+        name: window
+        schema:
+          type: string
+          enum:
+          - 24h
+          - 30d
+          - 7d
+      tags:
+      - dashboard
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastSeries'
+          description: ''
+  /api/v1/dashboard/model-comparison/:
+    get:
+      operationId: dashboard_model_comparison_retrieve
+      parameters:
+      - in: query
+        name: network
+        schema:
+          type: integer
+      tags:
+      - dashboard
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModelComparison'
+          description: ''
+  /api/v1/dashboard/recent-alerts/:
+    get:
+      operationId: dashboard_recent_alerts_list
+      parameters:
+      - in: query
+        name: network
+        schema:
+          type: integer
+      - in: query
+        name: start
+        schema:
+          type: string
+      tags:
+      - dashboard
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Alert'
+          description: ''
+  /api/v1/dashboard/summary/:
+    get:
+      operationId: dashboard_summary_retrieve
+      parameters:
+      - in: query
+        name: network
+        schema:
+          type: integer
+      - in: query
+        name: window
+        schema:
+          type: string
+          enum:
+          - 24h
+          - 30d
+          - 7d
+      tags:
+      - dashboard
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Summary'
+          description: ''
+  /api/v1/dashboard/traffic/:
+    get:
+      operationId: dashboard_traffic_retrieve
+      parameters:
+      - in: query
+        name: network
+        schema:
+          type: integer
+      - in: query
+        name: window
+        schema:
+          type: string
+          enum:
+          - 24h
+          - 30d
+          - 7d
+      tags:
+      - dashboard
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrafficSeries'
+          description: ''
+  /api/v1/datasets/:
+    get:
+      operationId: datasets_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      - in: query
+        name: source_type
+        schema:
+          type: string
+          enum:
+          - cesnet
+          - csv_upload
+          - synthetic
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - failed
+          - imported
+          - pending
+          - validated
+      tags:
+      - datasets
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDatasetList'
+          description: ''
+    post:
+      operationId: datasets_create
+      tags:
+      - datasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Dataset'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Dataset'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Dataset'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dataset'
+          description: ''
+  /api/v1/datasets/{id}/:
+    get:
+      operationId: datasets_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this dataset.
+        required: true
+      tags:
+      - datasets
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dataset'
+          description: ''
+    put:
+      operationId: datasets_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this dataset.
+        required: true
+      tags:
+      - datasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Dataset'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Dataset'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Dataset'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dataset'
+          description: ''
+    patch:
+      operationId: datasets_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this dataset.
+        required: true
+      tags:
+      - datasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDataset'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDataset'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDataset'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dataset'
+          description: ''
+    delete:
+      operationId: datasets_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this dataset.
+        required: true
+      tags:
+      - datasets
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/datasets/{id}/generate-synthetic/:
+    post:
+      operationId: datasets_generate_synthetic_create
+      description: Populate an existing synthetic dataset for one existing network
+        (409 if it already has data).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this dataset.
+        required: true
+      tags:
+      - datasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateSynthetic'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GenerateSynthetic'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GenerateSynthetic'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dataset'
+          description: ''
+  /api/v1/datasets/{id}/import-cesnet/:
+    post:
+      operationId: datasets_import_cesnet_create
+      description: Queue a CESNET import from a server file or the attached upload.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this dataset.
+        required: true
+      tags:
+      - datasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportCesnet'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ImportCesnet'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportCesnet'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dataset'
+          description: ''
+  /api/v1/datasets/{id}/statistics/:
+    get:
+      operationId: datasets_statistics_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this dataset.
+        required: true
+      tags:
+      - datasets
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: ''
+  /api/v1/datasets/{id}/upload/:
+    post:
+      operationId: datasets_upload_create
+      description: Attach a CSV file to an existing CSV or CESNET dataset.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this dataset.
+        required: true
+      tags:
+      - datasets
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dataset'
+          description: ''
+  /api/v1/datasets/cesnet-sources/:
+    get:
+      operationId: datasets_cesnet_sources_retrieve
+      description: CSV files available in the server's configured CESNET directory.
+      tags:
+      - datasets
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+          description: ''
+  /api/v1/datasets/generate-synthetic/:
+    post:
+      operationId: datasets_generate_new
+      description: |-
+        Create a synthetic dataset and fill it with traffic for EXISTING networks.
+
+        Synchronous (bounded by MAX_SYNTHETIC_ROWS). Never creates networks.
+        Window convention: [end - duration_days, end), end defaults to now
+        floored to the interval, so 30 days at 300 s is 8,640 records per network.
+      tags:
+      - datasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateSyntheticDataset'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GenerateSyntheticDataset'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GenerateSyntheticDataset'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyntheticGenerationResult'
+          description: ''
+  /api/v1/datasets/upload/:
+    post:
+      operationId: datasets_upload_new
+      description: Register a CSV dataset and queue its import for the worker.
+      tags:
+      - datasets
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CsvUploadDataset'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CsvUploadDataset'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dataset'
+          description: ''
+  /api/v1/experiments/:
+    get:
+      operationId: experiments_list
+      description: |-
+        No update or delete: an experiment is an immutable record of one training
+        run, so earlier results are never overwritten.
+      parameters:
+      - in: query
+        name: dataset
+        schema:
+          type: integer
+      - in: query
+        name: network
+        schema:
+          type: integer
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: start
+        schema:
+          type: string
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - completed
+          - failed
+          - queued
+          - running
+      tags:
+      - experiments
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMLExperimentList'
+          description: ''
+    post:
+      operationId: experiments_create
+      description: |-
+        No update or delete: an experiment is an immutable record of one training
+        run, so earlier results are never overwritten.
+      tags:
+      - experiments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MLExperiment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/MLExperiment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/MLExperiment'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MLExperiment'
+          description: ''
+  /api/v1/experiments/{id}/:
+    get:
+      operationId: experiments_retrieve
+      description: |-
+        No update or delete: an experiment is an immutable record of one training
+        run, so earlier results are never overwritten.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this ml experiment.
+        required: true
+      tags:
+      - experiments
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MLExperiment'
+          description: ''
+  /api/v1/experiments/{id}/evaluation/:
+    get:
+      operationId: experiments_evaluation_retrieve
+      description: |-
+        No update or delete: an experiment is an immutable record of one training
+        run, so earlier results are never overwritten.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this ml experiment.
+        required: true
+      tags:
+      - experiments
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: ''
+  /api/v1/experiments/{id}/models/:
+    get:
+      operationId: experiments_models_list
+      description: |-
+        No update or delete: an experiment is an immutable record of one training
+        run, so earlier results are never overwritten.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this ml experiment.
+        required: true
+      tags:
+      - experiments
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ModelArtifact'
+          description: ''
+  /api/v1/experiments/{id}/results/:
+    get:
+      operationId: experiments_results_retrieve
+      description: |-
+        No update or delete: an experiment is an immutable record of one training
+        run, so earlier results are never overwritten.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this ml experiment.
+        required: true
+      tags:
+      - experiments
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: ''
+  /api/v1/networks/:
+    get:
+      operationId: networks_list
+      parameters:
+      - in: query
+        name: ordering
+        schema:
+          type: string
+          enum:
+          - -created_at
+          - -name
+          - created_at
+          - name
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+      tags:
+      - networks
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNetworkList'
+          description: ''
+    post:
+      operationId: networks_create
+      tags:
+      - networks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Network'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Network'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Network'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Network'
+          description: ''
+  /api/v1/networks/{network_id}/traffic/:
+    get:
+      operationId: networks_traffic_list
+      description: Traffic history of one network in chronological order.
+      parameters:
+      - in: query
+        name: dataset
+        schema:
+          type: string
+        description: Dataset id, or `latest`.
+      - in: query
+        name: end
+        schema:
+          type: string
+      - in: path
+        name: network_id
+        schema:
+          type: integer
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: start
+        schema:
+          type: string
+      - in: query
+        name: window
+        schema:
+          type: string
+        description: 24h, 7d or 30d ending at the newest record.
+      tags:
+      - networks
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTrafficRecordList'
+          description: ''
+  /api/v1/networks/{id}/:
+    get:
+      operationId: networks_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this network.
+        required: true
+      tags:
+      - networks
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Network'
+          description: ''
+    put:
+      operationId: networks_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this network.
+        required: true
+      tags:
+      - networks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Network'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Network'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Network'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Network'
+          description: ''
+    patch:
+      operationId: networks_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this network.
+        required: true
+      tags:
+      - networks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedNetwork'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedNetwork'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedNetwork'
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Network'
+          description: ''
+    delete:
+      operationId: networks_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this network.
+        required: true
+      tags:
+      - networks
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/predictions/:
+    get:
+      operationId: predictions_list
+      parameters:
+      - in: query
+        name: algorithm
+        schema:
+          type: string
+          enum:
+          - gradient_boosting
+          - linear_regression
+          - random_forest
+      - in: query
+        name: has_actual
+        schema:
+          type: boolean
+      - in: query
+        name: model_artifact
+        schema:
+          type: integer
+      - in: query
+        name: network
+        schema:
+          type: integer
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: start
+        schema:
+          type: string
+      tags:
+      - predictions
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPredictionList'
+          description: ''
+  /api/v1/predictions/{id}/:
+    get:
+      operationId: predictions_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this prediction.
+        required: true
+      tags:
+      - predictions
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prediction'
+          description: ''
+  /api/v1/predictions/compare/:
+    get:
+      operationId: predictions_compare_retrieve
+      parameters:
+      - in: query
+        name: algorithm
+        schema:
+          type: string
+          enum:
+          - gradient_boosting
+          - linear_regression
+          - random_forest
+      - in: query
+        name: has_actual
+        schema:
+          type: boolean
+      - in: query
+        name: model_artifact
+        schema:
+          type: integer
+      - in: query
+        name: network
+        schema:
+          type: integer
+      - in: query
+        name: start
+        schema:
+          type: string
+      tags:
+      - predictions
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: ''
+  /api/v1/predictions/forecast/:
+    post:
+      operationId: predictions_forecast_create
+      tags:
+      - predictions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Forecast'
+            examples:
+              NextInterval:
+                value:
+                  model_artifact: 3
+                  network: 1
+                  horizon_minutes: 60
+                summary: Next interval
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Forecast'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Forecast'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prediction'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Prediction'
+          description: ''
+components:
+  schemas:
+    Alert:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        network:
+          type: integer
+          readOnly: true
+        network_name:
+          type: string
+          readOnly: true
+        prediction:
+          type: integer
+          readOnly: true
+          nullable: true
+        target_timestamp:
+          type: string
+          format: date-time
+          readOnly: true
+        threshold_mbps:
+          type: number
+          format: double
+          readOnly: true
+        triggered_mbps:
+          type: number
+          format: double
+          readOnly: true
+        utilization_percent:
+          type: number
+          format: double
+          readOnly: true
+        severity:
+          allOf:
+          - $ref: '#/components/schemas/SeverityEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AlertStatusEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        acknowledged_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        acknowledged_by_name:
+          type: string
+          readOnly: true
+        acknowledged_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        resolved_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        resolved_by_name:
+          type: string
+          readOnly: true
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - acknowledged_at
+      - acknowledged_by
+      - acknowledged_by_name
+      - created_at
+      - id
+      - network
+      - network_name
+      - prediction
+      - resolved_at
+      - resolved_by
+      - resolved_by_name
+      - severity
+      - status
+      - target_timestamp
+      - threshold_mbps
+      - triggered_mbps
+      - utilization_percent
+    AlertStatusEnum:
+      enum:
+      - open
+      - acknowledged
+      - resolved
+      type: string
+      description: |-
+        * `open` - Open
+        * `acknowledged` - Acknowledged
+        * `resolved` - Resolved
+    AlgorithmEnum:
+      enum:
+      - linear_regression
+      - random_forest
+      - gradient_boosting
+      type: string
+      description: |-
+        * `linear_regression` - Linear Regression
+        * `random_forest` - Random Forest Regressor
+        * `gradient_boosting` - Gradient Boosting Regressor
+    CsvUploadDataset:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        aggregation_interval_seconds:
+          type: integer
+          maximum: 86400
+          minimum: 1
+        file:
+          type: string
+          format: uri
+      required:
+      - aggregation_interval_seconds
+      - file
+      - name
+    Dataset:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        source_type:
+          $ref: '#/components/schemas/SourceTypeEnum'
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DatasetStatusEnum'
+          readOnly: true
+        row_count:
+          type: integer
+          readOnly: true
+          nullable: true
+        aggregation_interval_seconds:
+          type: integer
+          maximum: 86400
+          minimum: 1
+          description: Duration each TrafficRecord row represents, e.g. 60/300/3600.
+            Required to convert bytes to Mbps correctly (Section 9/10).
+        created_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        created_by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        imported_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        error_summary:
+          type: string
+          readOnly: true
+        has_file:
+          type: boolean
+          readOnly: true
+        import_queued:
+          type: boolean
+          readOnly: true
+      required:
+      - aggregation_interval_seconds
+      - created_at
+      - created_by
+      - created_by_name
+      - error_summary
+      - has_file
+      - id
+      - import_queued
+      - imported_at
+      - name
+      - row_count
+      - source_type
+      - status
+    DatasetStatusEnum:
+      enum:
+      - pending
+      - validated
+      - imported
+      - failed
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `validated` - Validated
+        * `imported` - Imported
+        * `failed` - Failed
+    ExperimentReference:
+      type: object
+      properties:
+        id:
+          type: integer
+        completed_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - completed_at
+      - id
+    ExperimentStatusEnum:
+      enum:
+      - queued
+      - running
+      - completed
+      - failed
+      type: string
+      description: |-
+        * `queued` - Queued
+        * `running` - Running
+        * `completed` - Completed
+        * `failed` - Failed
+    Forecast:
+      type: object
+      properties:
+        model_artifact:
+          type: integer
+        network:
+          type: integer
+        horizon_minutes:
+          type: integer
+          maximum: 1440
+          minimum: 1
+        forecast_origin:
+          type: string
+          format: date-time
+      required:
+      - horizon_minutes
+      - model_artifact
+      - network
+    ForecastPoint:
+      type: object
+      properties:
+        target_timestamp:
+          type: string
+          format: date-time
+        predicted_mbps:
+          type: number
+          format: double
+        actual_mbps:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - actual_mbps
+      - predicted_mbps
+      - target_timestamp
+    ForecastSeries:
+      type: object
+      properties:
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/ForecastPoint'
+        detail:
+          type: string
+      required:
+      - points
+    GenerateSynthetic:
+      type: object
+      properties:
+        network:
+          type: integer
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        interval_seconds:
+          type: integer
+          maximum: 86400
+          minimum: 1
+        seed:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        include_spikes:
+          type: boolean
+          default: true
+      required:
+      - end
+      - interval_seconds
+      - network
+      - seed
+      - start
+    GenerateSyntheticDataset:
+      type: object
+      description: |-
+        Request body for creating a synthetic dataset on EXISTING networks.
+
+        Networks are never created here: every id in `network_ids` must already
+        exist, be active, and is validated against the database.
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        network_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: IDs of existing, active networks. Must be unique.
+          maxItems: 20
+        duration_days:
+          type: integer
+          maximum: 365
+          minimum: 2
+        aggregation_interval_seconds:
+          type: integer
+          maximum: 86400
+          minimum: 60
+        random_seed:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        include_traffic_spikes:
+          type: boolean
+          default: true
+        end:
+          type: string
+          format: date-time
+          description: Exclusive end of the generated window. Defaults to now, floored
+            to the interval.
+      required:
+      - aggregation_interval_seconds
+      - duration_days
+      - name
+      - network_ids
+      - random_seed
+    ImportCesnet:
+      type: object
+      properties:
+        file_path:
+          type: string
+          description: Path relative to the configured CESNET source directory.
+        times_path:
+          type: string
+          description: CESNET id_time lookup table.
+    LoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+          writeOnly: true
+      required:
+      - password
+      - username
+    LoginResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        date_joined:
+          type: string
+          format: date-time
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Active
+          description: Designates whether this user should be treated as active. Unselect
+            this instead of deleting accounts.
+        token:
+          type: string
+          readOnly: true
+      required:
+      - date_joined
+      - email
+      - id
+      - is_active
+      - role
+      - token
+      - username
+    MLExperiment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        dataset:
+          type: integer
+        dataset_name:
+          type: string
+          readOnly: true
+        network:
+          type: integer
+        network_name:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ExperimentStatusEnum'
+          readOnly: true
+        random_seed:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        feature_config: {}
+        preprocessing_config:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          readOnly: true
+        split_boundaries:
+          readOnly: true
+        baseline_metrics:
+          readOnly: true
+        failure_reason:
+          type: string
+          readOnly: true
+        error_message:
+          type: string
+          readOnly: true
+        attempt_count:
+          type: integer
+          readOnly: true
+        created_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        artifacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelArtifact'
+          readOnly: true
+      required:
+      - artifacts
+      - attempt_count
+      - baseline_metrics
+      - completed_at
+      - created_at
+      - created_by
+      - dataset
+      - dataset_name
+      - error_message
+      - failure_reason
+      - id
+      - network
+      - network_name
+      - preprocessing_config
+      - split_boundaries
+      - started_at
+      - status
+    ModelArtifact:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        algorithm:
+          $ref: '#/components/schemas/AlgorithmEnum'
+        horizon_minutes:
+          type: integer
+          readOnly: true
+        feature_schema: {}
+        parameters: {}
+        metadata: {}
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        evaluations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelEvaluation'
+          readOnly: true
+      required:
+      - algorithm
+      - created_at
+      - evaluations
+      - horizon_minutes
+      - id
+    ModelComparison:
+      type: object
+      properties:
+        experiment:
+          type: integer
+          nullable: true
+        split:
+          type: string
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelScore'
+      required:
+      - experiment
+      - results
+      - split
+    ModelEvaluation:
+      type: object
+      properties:
+        split:
+          $ref: '#/components/schemas/SplitEnum'
+        mae:
+          type: number
+          format: double
+        mse:
+          type: number
+          format: double
+        rmse:
+          type: number
+          format: double
+        r2:
+          type: number
+          format: double
+          nullable: true
+        sample_count:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+      required:
+      - mae
+      - mse
+      - rmse
+      - split
+    ModelScore:
+      type: object
+      properties:
+        algorithm:
+          type: string
+        mae:
+          type: number
+          format: double
+        mse:
+          type: number
+          format: double
+        rmse:
+          type: number
+          format: double
+        r2:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - algorithm
+      - mae
+      - mse
+      - r2
+      - rmse
+    Network:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        identifier:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 1000
+        capacity_threshold_mbps:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          nullable: true
+        is_active:
+          type: boolean
+        created_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - created_by
+      - id
+      - name
+    PaginatedAlertList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alert'
+    PaginatedDatasetList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dataset'
+    PaginatedMLExperimentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MLExperiment'
+    PaginatedNetworkList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Network'
+    PaginatedPredictionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Prediction'
+    PaginatedTrafficRecordList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrafficRecord'
+    PatchedDataset:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        source_type:
+          $ref: '#/components/schemas/SourceTypeEnum'
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DatasetStatusEnum'
+          readOnly: true
+        row_count:
+          type: integer
+          readOnly: true
+          nullable: true
+        aggregation_interval_seconds:
+          type: integer
+          maximum: 86400
+          minimum: 1
+          description: Duration each TrafficRecord row represents, e.g. 60/300/3600.
+            Required to convert bytes to Mbps correctly (Section 9/10).
+        created_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        created_by_name:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        imported_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        error_summary:
+          type: string
+          readOnly: true
+        has_file:
+          type: boolean
+          readOnly: true
+        import_queued:
+          type: boolean
+          readOnly: true
+    PatchedNetwork:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        identifier:
+          type: string
+          maxLength: 100
+        description:
+          type: string
+          maxLength: 1000
+        capacity_threshold_mbps:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          nullable: true
+        is_active:
+          type: boolean
+        created_by:
+          type: integer
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+    Prediction:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        network:
+          type: integer
+          readOnly: true
+        network_name:
+          type: string
+          readOnly: true
+        model_artifact:
+          type: integer
+          readOnly: true
+        algorithm:
+          type: string
+          readOnly: true
+        forecast_origin:
+          type: string
+          format: date-time
+          readOnly: true
+        target_timestamp:
+          type: string
+          format: date-time
+          readOnly: true
+        horizon_minutes:
+          type: integer
+          readOnly: true
+        predicted_value_bytes:
+          type: integer
+          readOnly: true
+        predicted_mbps:
+          type: number
+          format: double
+          readOnly: true
+        actual_value_bytes:
+          type: integer
+          readOnly: true
+          nullable: true
+        actual_mbps:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        threshold_mbps:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        utilization_percent:
+          type: number
+          format: double
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - actual_mbps
+      - actual_value_bytes
+      - algorithm
+      - created_at
+      - forecast_origin
+      - horizon_minutes
+      - id
+      - model_artifact
+      - network
+      - network_name
+      - predicted_mbps
+      - predicted_value_bytes
+      - target_timestamp
+      - threshold_mbps
+      - utilization_percent
+    Register:
+      type: object
+      properties:
+        username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          writeOnly: true
+          minLength: 8
+      required:
+      - email
+      - password
+      - username
+    RoleEnum:
+      enum:
+      - admin
+      - analyst
+      - viewer
+      type: string
+      description: |-
+        * `admin` - Admin
+        * `analyst` - Analyst
+        * `viewer` - Viewer
+    SeverityEnum:
+      enum:
+      - warning
+      - critical
+      type: string
+      description: |-
+        * `warning` - Warning
+        * `critical` - Critical
+    SourceTypeEnum:
+      enum:
+      - synthetic
+      - cesnet
+      - csv_upload
+      type: string
+      description: |-
+        * `synthetic` - Synthetic
+        * `cesnet` - CESNET
+        * `csv_upload` - CSV upload
+    SplitEnum:
+      enum:
+      - validation
+      - test
+      type: string
+      description: |-
+        * `validation` - Validation
+        * `test` - Test
+    Summary:
+      type: object
+      properties:
+        dataset:
+          type: integer
+          nullable: true
+        total_networks:
+          type: integer
+        active_networks:
+          type: integer
+        latest_traffic_bytes:
+          type: integer
+          nullable: true
+        average_bandwidth_mbps:
+          type: number
+          format: double
+          nullable: true
+        peak_bandwidth_mbps:
+          type: number
+          format: double
+          nullable: true
+        latest_forecast_mbps:
+          type: number
+          format: double
+          nullable: true
+        open_alerts:
+          type: integer
+        latest_completed_experiment:
+          allOf:
+          - $ref: '#/components/schemas/ExperimentReference'
+          nullable: true
+      required:
+      - active_networks
+      - average_bandwidth_mbps
+      - dataset
+      - latest_completed_experiment
+      - latest_forecast_mbps
+      - latest_traffic_bytes
+      - open_alerts
+      - peak_bandwidth_mbps
+      - total_networks
+    SyntheticGenerationResult:
+      type: object
+      description: Response of `datasets/generate-synthetic/` (documentation only).
+      properties:
+        dataset_id:
+          type: integer
+        status:
+          type: string
+        networks:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyntheticNetworkResult'
+        total_records_created:
+          type: integer
+        total_records:
+          type: integer
+          description: The dataset's row_count after generation.
+        duration_days:
+          type: integer
+        aggregation_interval_seconds:
+          type: integer
+        random_seed:
+          type: integer
+        include_traffic_spikes:
+          type: boolean
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        dataset:
+          $ref: '#/components/schemas/Dataset'
+      required:
+      - aggregation_interval_seconds
+      - dataset
+      - dataset_id
+      - duration_days
+      - end
+      - include_traffic_spikes
+      - networks
+      - random_seed
+      - start
+      - status
+      - total_records
+      - total_records_created
+    SyntheticNetworkResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        records_created:
+          type: integer
+      required:
+      - id
+      - name
+      - records_created
+    TrafficPoint:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        bytes_in:
+          type: integer
+        bytes_out:
+          type: integer
+      required:
+      - bytes_in
+      - bytes_out
+      - timestamp
+    TrafficRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        dataset:
+          type: integer
+          readOnly: true
+        network:
+          type: integer
+          readOnly: true
+        timestamp:
+          type: string
+          format: date-time
+          readOnly: true
+        bytes_in:
+          type: integer
+          readOnly: true
+        bytes_out:
+          type: integer
+          readOnly: true
+        packets:
+          type: integer
+          readOnly: true
+          nullable: true
+        flows:
+          type: integer
+          readOnly: true
+          nullable: true
+        source_label:
+          allOf:
+          - $ref: '#/components/schemas/SourceTypeEnum'
+          readOnly: true
+      required:
+      - bytes_in
+      - bytes_out
+      - dataset
+      - flows
+      - id
+      - network
+      - packets
+      - source_label
+      - timestamp
+    TrafficSeries:
+      type: object
+      properties:
+        dataset:
+          type: integer
+          nullable: true
+        truncated:
+          type: boolean
+        points:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrafficPoint'
+      required:
+      - dataset
+      - points
+      - truncated
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          readOnly: true
+        date_joined:
+          type: string
+          format: date-time
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Active
+          description: Designates whether this user should be treated as active. Unselect
+            this instead of deleting accounts.
+      required:
+      - date_joined
+      - email
+      - id
+      - is_active
+      - role
+      - username
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    tokenAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Token-based authentication with required prefix "Token"
