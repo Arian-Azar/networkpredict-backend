@@ -27,10 +27,6 @@ class MLExperimentViewSet(
     mixins.ListModelMixin,
     viewsets.GenericViewSet,
 ):
-    """
-    No update or delete: an experiment is an immutable record of one training
-    run, so earlier results are never overwritten.
-    """
 
     queryset = MLExperiment.objects.select_related("dataset", "network").prefetch_related(
         "artifacts__evaluations", "artifacts__experiment__dataset"
