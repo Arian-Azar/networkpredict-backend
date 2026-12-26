@@ -1,18 +1,3 @@
-"""
-Synthetic network traffic generator.
-
-Produces a reproducible (seed-controlled) time series of traffic
-observations with daily/weekly seasonality, business-hour peaks, low-traffic
-overnight periods, random fluctuation, and controlled spikes (Section 4/10
-of the proposal).
-
-This module is intentionally independent of Django: it takes plain
-parameters and datetimes and returns plain dicts, so it can be unit-tested
-and reused without a database or a request. The caller (a view or a
-management command) is responsible for turning the returned dicts into
-TrafficRecord rows.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -62,13 +47,7 @@ def generate_synthetic_traffic(
     seed: int,
     config: GeneratorConfig | None = None,
 ) -> list[dict]:
-    """
-    Generate traffic observations for [start, end) at a fixed interval.
 
-    Returns a list of dicts with keys: timestamp, bytes_in, bytes_out,
-    packets, flows. Does not touch the database or require Django to be
-    configured.
-    """
     if end <= start:
         raise ValueError("end must be after start")
     if interval_seconds <= 0:
