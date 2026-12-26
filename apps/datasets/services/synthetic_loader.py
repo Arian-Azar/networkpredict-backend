@@ -27,14 +27,7 @@ class DuplicateGeneration(ValueError):
 
 
 def network_seed(seed: int, network_id: int) -> int:
-    """
-    Derive a stable per-network seed from the user's seed and the network id.
 
-    Python's built-in hash() is salted per process, so it cannot be used for
-    reproducible data. SHA-256 of "seed:network_id" is stable everywhere, and
-    it keeps a network's traffic the same no matter which other networks are
-    selected or in which order.
-    """
     digest = hashlib.sha256(f"{seed}:{network_id}".encode()).digest()
     return int.from_bytes(digest[:8], "big")
 
@@ -48,15 +41,7 @@ def load_synthetic(
     seed: int,
     include_spikes: bool = True,
 ) -> dict[int, int]:
-    """
-    Generate traffic for the given EXISTING networks and store it on `dataset`.
 
-    The window is [start, end): `start` is included and `end` is not, so a
-    30-day window at 300 s yields 8,640 records per network.
-
-    Returns {network_id: records_created}. Nothing is written unless every
-    network succeeds (single transaction).
-    """
     if dataset.aggregation_interval_seconds != interval_seconds:
         raise IntervalMismatch(
             "The aggregation interval must match the dataset's configured interval "
