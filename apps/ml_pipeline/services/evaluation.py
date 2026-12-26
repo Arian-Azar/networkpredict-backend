@@ -1,4 +1,4 @@
-"""MAE/MSE/RMSE/R2 computed the same way for every model and the baseline (Section 7)."""
+"""MAE/MSE/RMSE/R2 computed the same way for every model and the baseline"""
 
 from __future__ import annotations
 
