@@ -40,8 +40,6 @@ class MLExperiment(models.Model):
 
 
 class ModelArtifact(models.Model):
-    """One trained algorithm within an experiment. Many per experiment (Section 8)."""
-
     class Algorithm(models.TextChoices):
         LINEAR_REGRESSION = "linear_regression", "Linear Regression"
         RANDOM_FOREST = "random_forest", "Random Forest Regressor"
@@ -66,7 +64,6 @@ class ModelArtifact(models.Model):
 
 
 class ModelEvaluation(models.Model):
-    """Metrics for one ModelArtifact on one split."""
 
     class Split(models.TextChoices):
         VALIDATION = "validation", "Validation"
