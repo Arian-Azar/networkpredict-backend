@@ -1,7 +1,3 @@
-"""
-Database-backed worker for queued dataset imports and MLExperiments. No
-Celery or broker: row locks make it safe to run more than one instance.
-"""
 import signal
 import time
 from datetime import timedelta
