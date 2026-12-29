@@ -1,9 +1,6 @@
 from __future__ import annotations
-
 from dataclasses import dataclass, field
-
 import pandas as pd
-
 from apps.datasets.models import Dataset, TrafficRecord
 from apps.networks.models import Network
 
@@ -20,13 +17,7 @@ class LoadStats:
 
 
 def load_traffic_dataframe(dataset: Dataset, network: Network) -> tuple[pd.DataFrame, LoadStats]:
-    """
-    Returns (dataframe, stats). The dataframe is indexed by timestamp,
-    strictly increasing and unique, with columns:
-        bytes_in, bytes_out, bytes_total, packets, flows
-    `packets`/`flows` may be entirely NaN if the dataset never populated
-    them (Section 10 of the proposal) - this is reported, not hidden.
-    """
+
     queryset = TrafficRecord.objects.filter(dataset=dataset, network=network).order_by("timestamp")
     records = list(
         queryset.values("timestamp", "bytes_in", "bytes_out", "packets", "flows")
