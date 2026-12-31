@@ -4,7 +4,7 @@ from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
-
+#This
 class Conflict(APIException):
     status_code = status.HTTP_409_CONFLICT
     default_detail = "The resource is in a conflicting state."
