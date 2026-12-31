@@ -3,7 +3,7 @@ from django.db import models
 
 from apps.networks.models import Network
 
-
+#This
 class Alert(models.Model):
     class Severity(models.TextChoices):
         WARNING = "warning", "Warning"
