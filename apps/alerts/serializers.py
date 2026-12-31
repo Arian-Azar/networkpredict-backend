@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from .models import Alert
 
-
+#This
 class AlertSerializer(serializers.ModelSerializer):
     network_name = serializers.CharField(source="network.name", read_only=True)
     utilization_percent = serializers.SerializerMethodField()
