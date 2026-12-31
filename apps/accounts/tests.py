@@ -5,7 +5,7 @@ from rest_framework.test import APITestCase
 
 User = get_user_model()
 
-
+#This
 class CustomUserModelTests(APITestCase):
     def test_default_role_is_viewer(self):
         user = User.objects.create_user(username="alice", email="alice@example.com", password="pw12345678")
