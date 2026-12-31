@@ -9,3 +9,4 @@ router = DefaultRouter()
 router.register("", AlertViewSet, basename="alert")
 
 urlpatterns = [path("", include(router.urls))]
+#This
